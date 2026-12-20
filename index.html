@@ -716,6 +716,8 @@ let activeGenre = 'All';
 let searchQuery = '';
 let pendingDeleteId = null;
 let currentWatch = null;
+let editMode = false;
+let editingId = null;
 
 const els = {
   grid: document.getElementById('moviesGrid'),
@@ -858,6 +860,7 @@ function cardHtml(movie) {
         <div class="card-actions">
           <button class="btn btn-primary" data-watch-id="${escapeHtml(movie.id)}">Watch</button>
           <button class="btn btn-ghost" data-copy-url="${escapeHtml(validUrl)}" title="Copy link">Copy</button>
+          <button class="btn btn-ghost" data-edit-id="${escapeHtml(movie.id)}" title="Edit link">Edit</button>
           <button class="btn btn-danger" data-delete-id="${escapeHtml(movie.id)}" data-delete-title="${safeTitle}" title="Delete">Delete</button>
         </div>
       </div>
@@ -875,6 +878,12 @@ function attachCardListeners() {
     btn.addEventListener('click', () => {
       const url = btn.dataset.copyUrl;
       if (url) { copyToClipboard(url); showToast('Link copied'); }
+    });
+  });
+  document.querySelectorAll('[data-edit-id]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const m = movies.find(x => x.id === btn.dataset.editId);
+      if (m) openShare(m);
     });
   });
   document.querySelectorAll('[data-delete-id]').forEach(btn => {
@@ -919,13 +928,41 @@ function closeWatch() {
   document.getElementById('playerArea').innerHTML = '';
   document.getElementById('externalFallback').classList.add('hidden');
 }
-function openShare() {
+function openShare(movie) {
+  const form = document.getElementById('shareForm');
+  const submit = form.querySelector('button[type="submit"]');
+  const modalTitle = document.querySelector('#shareModal .modal-title');
+
+  if (movie) {
+    editMode = true;
+    editingId = movie.id;
+    document.getElementById('mTitle').value = movie.title || '';
+    document.getElementById('mUrl').value = movie.url || '';
+    document.getElementById('mGenre').value = movie.genre || '';
+    document.getElementById('mYear').value = movie.year || '';
+    document.getElementById('mPoster').value = movie.poster || '';
+    document.getElementById('mDesc').value = movie.description || '';
+    modalTitle.textContent = 'Edit movie link';
+    submit.textContent = 'Update link';
+  } else {
+    editMode = false;
+    editingId = null;
+    form.reset();
+    modalTitle.textContent = 'Share a movie link';
+    submit.textContent = 'Publish link';
+  }
   els.shareModal.classList.add('open');
   document.getElementById('mTitle').focus();
 }
 function closeShare() {
+  editMode = false;
+  editingId = null;
   els.shareModal.classList.remove('open');
   document.getElementById('shareForm').reset();
+  const modalTitle = document.querySelector('#shareModal .modal-title');
+  const submit = document.getElementById('shareForm').querySelector('button[type="submit"]');
+  if (modalTitle) modalTitle.textContent = 'Share a movie link';
+  if (submit) submit.textContent = 'Publish link';
 }
 function openDelete(id, title) {
   pendingDeleteId = id;
@@ -943,6 +980,13 @@ function addMovie(data) {
   movies.unshift({ id, ...data, createdAt: Date.now() });
   save();
   showToast('Link published');
+}
+function updateMovie(id, data) {
+  const idx = movies.findIndex(m => m.id === id);
+  if (idx === -1) return;
+  movies[idx] = { ...movies[idx], ...data };
+  save();
+  showToast('Link updated');
 }
 function deleteMovie(id) {
   movies = movies.filter(m => m.id !== id);
@@ -1036,8 +1080,14 @@ document.getElementById('shareForm').addEventListener('submit', async (e) => {
   if (!title || !isValidHttpUrl(url)) { showToast('Enter a valid title and URL.', 'error'); return; }
   const btn = e.target.querySelector('button[type="submit"]');
   const old = btn.textContent;
-  btn.disabled = true; btn.textContent = 'Publishing…';
-  addMovie({ title, url, genre, year, poster: isValidHttpUrl(poster) ? poster : '', description: desc });
+  btn.disabled = true; btn.textContent = editMode ? 'Updating…' : 'Publishing…';
+  if (editMode) {
+    updateMovie(editingId, { title, url, genre, year, poster: isValidHttpUrl(poster) ? poster : '', description: desc });
+    editMode = false;
+    editingId = null;
+  } else {
+    addMovie({ title, url, genre, year, poster: isValidHttpUrl(poster) ? poster : '', description: desc });
+  }
   btn.disabled = false; btn.textContent = old;
   closeShare();
 });

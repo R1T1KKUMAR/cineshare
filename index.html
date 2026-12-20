@@ -768,7 +768,7 @@
       <p style="font-size:12px;color:var(--c-dim);margin:0;flex:1">Open the link directly or copy it.</p>
       <div class="actions-row" style="gap:8px">
         <button id="wCopyBtn" class="btn btn-ghost">Copy link</button>
-        <a id="wOpenBtn" class="btn btn-primary" target="_blank" rel="noopener">Open in new tab</a>
+        <a id="wOpenBtn" class="btn btn-primary" target="_blank" rel="noopener">Direct Download</a>
       </div>
     </div>
   </div>
@@ -1051,7 +1051,7 @@ function renderHero(movie) {
       ${meta}
       ${desc}
       <div class="hero-actions">
-        <button class="btn btn-primary" data-watch-id="${escapeHtml(movie.id)}">Watch</button>
+        <button class="btn btn-primary" data-watch-id="${escapeHtml(movie.id)}">Download</button>
         ${validUrl ? `<button class="btn btn-ghost" data-copy-url="${escapeHtml(validUrl)}">Copy link</button>` : ''}
         ${isAdmin() ? `<button class="btn btn-ghost admin-only" data-edit-id="${escapeHtml(movie.id)}">Edit</button>` : ''}
       </div>
@@ -1089,7 +1089,7 @@ function cardHtml(movie) {
         <h3 class="card-title" title="${safeTitle}">${safeTitle}</h3>
         <p class="card-desc" title="${safeDesc}">${safeDesc || 'No description added.'}</p>
         <div class="card-actions">
-          <button class="btn btn-primary" data-watch-id="${escapeHtml(movie.id)}">Watch</button>
+          <button class="btn btn-primary" data-watch-id="${escapeHtml(movie.id)}">Download</button>
           ${isDirectVideo ? `<button class="btn btn-ghost" data-download-url="${escapeHtml(validUrl)}">Download</button>` : ''}
           ${validUrl !== '#' ? `<button class="btn btn-ghost" data-copy-url="${escapeHtml(validUrl)}" title="Copy link">Copy</button>` : ''}
           <button class="btn btn-ghost admin-only" data-edit-id="${escapeHtml(movie.id)}" title="Edit link">Edit</button>

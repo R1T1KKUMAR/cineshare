@@ -1400,6 +1400,7 @@ document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
   if (pendingDeleteId) { const id = pendingDeleteId; closeDelete(); deleteMovie(id); }
 });
 els.emptyShareBtn.addEventListener('click', () => openShare());
+els.openShareBtn.addEventListener('click', () => openShare());
 
 els.shareModal.addEventListener('click', e => { if (e.target === els.shareModal) closeShare(); });
 els.watchModal.addEventListener('click', e => { if (e.target === els.watchModal) closeWatch(); });

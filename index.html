@@ -10,7 +10,7 @@
 <style>
   /* ================================================================
      CineShare — "Neon Reel" design system (SciFi / Funchy)
-     Subject: ad-free movie link sharing
+     Subject: ad-free movie link sharing with multiple qualities
      Palette: void / surface / trim / magenta / cyan / ink
      Type: Rajdhani (display) + Inter (body)
      ================================================================ */
@@ -24,6 +24,9 @@
     --c-ink: #e8e8ff;
     --c-dim: #8a8aa8;
     --c-dim-dim: #5a5a7a;
+    --c-quality-720: #00ff88;
+    --c-quality-1080: #00ffff;
+    --c-quality-2160: #ff00ff;
 
     --f-display: 'Rajdhani', 'Inter', sans-serif;
     --f-body: 'Inter', sans-serif;
@@ -62,7 +65,6 @@
   a:hover { border-bottom-color: var(--c-cyan); }
   :focus-visible { outline: 2px solid var(--c-magenta); outline-offset: 2px; }
 
-  /* Ambient top glow — single decorative element */
   .ambient {
     position: fixed;
     top: 0; left: 0; right: 0;
@@ -188,6 +190,19 @@
     padding: 8px 14px;
   }
   .btn-danger:hover { background: rgba(255, 0, 255, 0.3); color: #ffffff; }
+  .btn-quality {
+    background: rgba(255,255,255,0.04);
+    color: var(--c-ink);
+    border: 1px solid var(--c-trim);
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .btn-quality.q-720 { border-color: var(--c-quality-720); color: var(--c-quality-720); }
+  .btn-quality.q-720:hover { background: var(--c-quality-720); color: var(--c-void); box-shadow: 0 0 12px rgba(0,255,136,0.3); }
+  .btn-quality.q-1080 { border-color: var(--c-quality-1080); color: var(--c-quality-1080); }
+  .btn-quality.q-1080:hover { background: var(--c-quality-1080); color: var(--c-void); box-shadow: 0 0 12px rgba(0,255,255,0.3); }
+  .btn-quality.q-2160 { border-color: var(--c-quality-2160); color: var(--c-quality-2160); }
+  .btn-quality.q-2160:hover { background: var(--c-quality-2160); color: var(--c-void); box-shadow: 0 0 12px rgba(255,0,255,0.3); }
 
   .actions-row {
     display: flex;
@@ -405,11 +420,9 @@
     transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
     text-decoration: none;
     color: inherit;
-    display: contents; /* flatten for grid, then re-establish */
+    display: contents;
   }
-  article.card > * {
-    display: revert;
-  }
+  article.card > * { display: revert; }
   article.card:hover {
     border-color: var(--c-magenta);
     transform: translateY(-4px);
@@ -450,6 +463,9 @@
   .card-desc {
     margin: 0; font-size: 12.5px; color: var(--c-dim); line-height: 1.5;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex: 1;
+  }
+  .card-downloads {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;
   }
   .card-actions {
     display: flex; gap: 8px; margin-top: 6px;
@@ -582,6 +598,46 @@
   @media (min-width: 640px) { .form-row { grid-template-columns: 1fr 1fr; } }
   .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
 
+  /* Link rows (multi-quality) */
+  .link-rows { display: flex; flex-direction: column; gap: 10px; }
+  .link-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 28px;
+    gap: 10px;
+    align-items: center;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--c-trim);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+  @media (min-width: 640px) {
+    .link-row { grid-template-columns: 110px 1fr 36px; }
+  }
+  .link-row label {
+    font-size: 11px; font-weight: 700; color: var(--c-dim);
+    margin: 0; letter-spacing: 0.08em; font-family: var(--f-display);
+    white-space: nowrap;
+  }
+  .link-row select {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+  }
+  .link-row input[type="url"] {
+    padding-left: 12px;
+  }
+  .link-row-remove {
+    background: transparent; border: none; color: var(--c-dim-dim);
+    width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .link-row-remove:hover { color: #ff4d4d; background: rgba(255,77,77,0.1); }
+  .add-link-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; border: 1px dashed var(--c-trim); color: var(--c-dim);
+    padding: 8px 14px; border-radius: var(--radius); font-size: 13px; cursor: pointer;
+  }
+  .add-link-btn:hover { border-color: var(--c-magenta); color: var(--c-magenta); }
+
   /* Toast */
   #toast-container {
     position: fixed; bottom: 20px; right: 20px; z-index: 200;
@@ -707,27 +763,21 @@
           <input type="text" id="mTitle" required placeholder="e.g. The Big Sleep" maxlength="120">
         </div>
         <div class="form-field">
-          <label for="mUrl">Direct link (URL) <span class="req">*</span></label>
-          <input type="url" id="mUrl" required placeholder="https://...">
+          <label for="mGenre">Genre <span class="req">*</span></label>
+          <select id="mGenre" required>
+            <option value="">Choose a genre</option>
+            <option value="Action">Action</option>
+            <option value="Comedy">Comedy</option>
+            <option value="Drama">Drama</option>
+            <option value="Sci-Fi">Sci-Fi</option>
+            <option value="Thriller">Thriller</option>
+            <option value="Documentary">Documentary</option>
+            <option value="Classics">Classics</option>
+          </select>
         </div>
-        <div class="form-row">
-          <div class="form-field">
-            <label for="mGenre">Genre <span class="req">*</span></label>
-            <select id="mGenre" required>
-              <option value="">Choose a genre</option>
-              <option value="Action">Action</option>
-              <option value="Comedy">Comedy</option>
-              <option value="Drama">Drama</option>
-              <option value="Sci-Fi">Sci-Fi</option>
-              <option value="Thriller">Thriller</option>
-              <option value="Documentary">Documentary</option>
-              <option value="Classics">Classics</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="mYear">Release year</label>
-            <input type="number" id="mYear" min="1888" max="2035" placeholder="e.g. 1946">
-          </div>
+        <div class="form-field">
+          <label for="mYear">Release year</label>
+          <input type="number" id="mYear" min="1888" max="2035" placeholder="e.g. 1946">
         </div>
         <div class="form-field">
           <label for="mPoster">Poster image URL (optional)</label>
@@ -737,6 +787,18 @@
           <label for="mDesc">Why watch it?</label>
           <textarea id="mDesc" rows="3" maxlength="220" placeholder="A short note for the community…"></textarea>
         </div>
+
+        <div class="form-field">
+          <label style="margin-bottom:8px">Download qualities <span class="req">*</span></label>
+          <div class="link-rows" id="linkRows">
+            <!-- First link row injected by JS -->
+          </div>
+          <button type="button" id="addLinkBtn" class="add-link-btn" type="button">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="14" height="14"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Add quality
+          </button>
+        </div>
+
         <input type="hidden" id="editId">
         <div class="form-actions">
           <button type="button" id="cancelShareBtn" class="btn btn-ghost">Cancel</button>
@@ -747,7 +809,7 @@
   </div>
 </div>
 
-<!-- Watch modal -->
+<!-- Watch / Download modal -->
 <div class="modal-overlay" id="watchModal">
   <div class="modal watch-modal">
     <div class="modal-header">
@@ -761,11 +823,15 @@
     <div class="modal-body">
       <div class="player-area" id="playerArea"></div>
       <div id="externalFallback" class="hidden external-hint">
+        <div style="margin-bottom:12px">
+          <label style="font-size:11px;font-weight:700;color:var(--c-dim);font-family:var(--f-display);letter-spacing:0.08em">Choose quality</label>
+          <select id="wQuality" style="width:100%;padding:8px 10px;border-radius:var(--radius-sm);background:rgba(255,255,255,0.03);border:1px solid var(--c-trim);color:var(--c-ink);font-family:inherit;font-size:13px"></select>
+        </div>
         <div class="link-box" id="extLinkBox"></div>
       </div>
     </div>
     <div class="modal-footer">
-      <p style="font-size:12px;color:var(--c-dim);margin:0;flex:1">Open the link directly or copy it.</p>
+      <p style="font-size:12px;color:var(--c-dim);margin:0;flex:1">Select quality, then download directly.</p>
       <div class="actions-row" style="gap:8px">
         <button id="wCopyBtn" class="btn btn-ghost">Copy link</button>
         <a id="wOpenBtn" class="btn btn-primary" target="_blank" rel="noopener">Direct Download</a>
@@ -795,8 +861,9 @@
 
 <script type="module">
 /* ================================================================
-   CineShare — with Firebase Auth (Google) + Firestore
-   Roles: admin (full CRUD) | user (watch / copy only)
+   CineShare — Firebase Auth (Google) + Firestore
+   Multi-quality links: 720p / 1080p / 2160p per movie
+   Roles: admin (full CRUD) | user (download / copy only)
    ================================================================ */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -817,8 +884,8 @@ const firebaseConfig = {
   appId: "1:658785130099:web:29e20d25a0ea48da827c06"
 };
 
-/* Emails that get admin rights (full add/edit/delete). Everyone else = user. */
 const ADMIN_EMAILS = ['iamritik.me@gmail.com'];
+const QUALITIES = ['720p', '1080p', '2160p'];
 
 const GENRES = ['All', 'Action', 'Comedy', 'Drama', 'Sci-Fi', 'Thriller', 'Documentary', 'Classics'];
 
@@ -870,6 +937,12 @@ function normalizeUrl(raw) {
   const t = (raw || '').trim(); if (!t) return '';
   if (/^https?:\/\//i.test(t)) return t;
   return 'https://' + t;
+}
+function qualityColor(q) {
+  if (q === '720p') return 'var(--c-quality-720)';
+  if (q === '1080p') return 'var(--c-quality-1080)';
+  if (q === '2160p') return 'var(--c-quality-2160)';
+  return 'var(--c-trim)';
 }
 function posterHtml(movie) {
   const fallback = `<div class="hero-poster-placeholder"><svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2 4v16m20-4v16M7 1h10m-10 0L7 21m20-20l-8 8 8 8m0 0l-8-8M2 12h20"/></svg></div>`;
@@ -1021,7 +1094,55 @@ async function deleteMovie(id) {
   showToast('Link removed');
 }
 
-/* ---------- 6. Render ---------- */
+/* ---------- 6. Link row helpers ---------- */
+function linkRowHtml(quality, url, idx) {
+  return `
+    <div class="link-row">
+      <label>Quality ${idx + 1}</label>
+      <select class="link-quality" data-idx="${idx}">
+        ${QUALITIES.map(q => `<option value="${q}" ${q === quality ? 'selected' : ''}>${q}</option>`).join('')}
+      </select>
+      <input type="url" class="link-url" data-idx="${idx}" placeholder="https://..." value="${escapeHtml(url || '')}">
+      <button type="button" class="link-row-remove" data-idx="${idx}" aria-label="Remove quality">×</button>
+    </div>
+  `;
+}
+function renderLinkRows(existingLinks) {
+  const container = document.getElementById('linkRows');
+  const links = existingLinks && existingLinks.length ? existingLinks : [{ quality: '720p', url: '' }];
+  container.innerHTML = links.map((l, i) => linkRowHtml(l.quality, l.url, i)).join('');
+  attachLinkRowListeners();
+}
+function attachLinkRowListeners() {
+  document.querySelectorAll('.link-row-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const rows = document.querySelectorAll('.link-row');
+      if (rows.length <= 1) { showToast('At least one quality is required.', 'error'); return; }
+      const idx = parseInt(btn.dataset.idx, 10);
+      rows[idx].remove();
+      reindexLinkRows();
+    });
+  });
+}
+function reindexLinkRows() {
+  document.querySelectorAll('.link-row').forEach((row, i) => {
+    row.querySelector('.link-quality').dataset.idx = i;
+    row.querySelector('.link-url').dataset.idx = i;
+    row.querySelector('.link-row-remove').dataset.idx = i;
+    row.querySelector('label').textContent = 'Quality ' + (i + 1);
+  });
+}
+function collectLinks() {
+  const links = [];
+  document.querySelectorAll('.link-row').forEach(row => {
+    const quality = row.querySelector('.link-quality').value;
+    const url = row.querySelector('.link-url').value.trim();
+    if (url) links.push({ quality, url });
+  });
+  return links;
+}
+
+/* ---------- 7. Render ---------- */
 function renderPills() {
   els.pills.innerHTML = GENRES.map(g => {
     const active = g === activeGenre;
@@ -1042,7 +1163,8 @@ function renderHero(movie) {
   const metaParts = [movie.genre, movie.year].filter(Boolean);
   const meta = metaParts.length ? `<div class="hero-meta"><span>${escapeHtml(movie.genre)}</span>${movie.year ? `<span>${escapeHtml(movie.year)}</span>` : ''}</div>` : '';
   const desc = movie.description ? `<p style="font-size:14px;color:var(--c-dim);max-width:42ch;line-height:1.6">${escapeHtml(movie.description)}</p>` : '';
-  const validUrl = isValidHttpUrl(movie.url) ? movie.url : '';
+  const bestLink = (movie.links && movie.links[0]) || { url: '', quality: '720p' };
+  const validUrl = isValidHttpUrl(bestLink.url) ? bestLink.url : '';
   els.heroInner.innerHTML = `
     <div class="hero-poster">${posterHtml(movie)}</div>
     <div>
@@ -1051,7 +1173,7 @@ function renderHero(movie) {
       ${meta}
       ${desc}
       <div class="hero-actions">
-        <button class="btn btn-primary" data-watch-id="${escapeHtml(movie.id)}">Download</button>
+        ${validUrl ? `<a href="${escapeHtml(validUrl)}" class="btn btn-primary" target="_blank" rel="noopener">Direct Download ${bestLink.quality}</a>` : ''}
         ${validUrl ? `<button class="btn btn-ghost" data-copy-url="${escapeHtml(validUrl)}">Copy link</button>` : ''}
         ${isAdmin() ? `<button class="btn btn-ghost admin-only" data-edit-id="${escapeHtml(movie.id)}">Edit</button>` : ''}
       </div>
@@ -1061,12 +1183,8 @@ function renderHero(movie) {
 }
 
 function bindHeroButtons(id, validUrl) {
-  const watch = els.heroInner.querySelector('[data-watch-id]');
   const copy = els.heroInner.querySelector('[data-copy-url]');
   const edit = els.heroInner.querySelector('[data-edit-id]');
-  if (watch) watch.addEventListener('click', () => {
-    const m = movies.find(x => x.id === id); if (m) openWatch(m);
-  });
   if (copy) copy.addEventListener('click', () => { if (validUrl) { copyToClipboard(validUrl); showToast('Link copied'); } });
   if (edit) edit.addEventListener('click', () => {
     const m = movies.find(x => x.id === id); if (m) openShare(m);
@@ -1078,20 +1196,24 @@ function cardHtml(movie) {
   const safeDesc = escapeHtml(movie.description || '');
   const safeGenre = escapeHtml(movie.genre || 'Classics');
   const safeYear = escapeHtml(movie.year || '');
-  const validUrl = isValidHttpUrl(movie.url) ? movie.url : '#';
   const poster = posterHtml(movie);
   const yearEl = safeYear ? `<span class="card-year">${safeYear}</span>` : '';
-  const isDirectVideo = /\.(mp4|webm|ogg|m4v)(\?.*)?$/i.test(new URL(validUrl).pathname);
+  const links = movie.links && movie.links.length ? movie.links : [{ quality: '720p', url: '' }];
+  const validLinks = links.filter(l => isValidHttpUrl(l.url));
+  const downloadBtns = validLinks.map(l => {
+    const qClass = 'q-' + l.quality.replace('p', '');
+    return `<a href="${escapeHtml(l.url)}" class="btn btn-quality ${qClass}" target="_blank" rel="noopener">Download ${escapeHtml(l.quality)}</a>`;
+  }).join('');
+  const copyUrl = validLinks[0] ? validLinks[0].url : '';
   return `
     <article class="card" data-id="${escapeHtml(movie.id)}">
       <div class="card-media">${poster}${yearEl}</div>
       <div class="card-body">
         <h3 class="card-title" title="${safeTitle}">${safeTitle}</h3>
         <p class="card-desc" title="${safeDesc}">${safeDesc || 'No description added.'}</p>
+        <div class="card-downloads">${downloadBtns}</div>
         <div class="card-actions">
-          <button class="btn btn-primary" data-watch-id="${escapeHtml(movie.id)}">Download</button>
-          ${isDirectVideo ? `<button class="btn btn-ghost" data-download-url="${escapeHtml(validUrl)}">Download</button>` : ''}
-          ${validUrl !== '#' ? `<button class="btn btn-ghost" data-copy-url="${escapeHtml(validUrl)}" title="Copy link">Copy</button>` : ''}
+          ${copyUrl ? `<button class="btn btn-ghost" data-copy-url="${escapeHtml(copyUrl)}" title="Copy link">Copy</button>` : ''}
           <button class="btn btn-ghost admin-only" data-edit-id="${escapeHtml(movie.id)}" title="Edit link">Edit</button>
           <button class="btn btn-danger admin-only" data-delete-id="${escapeHtml(movie.id)}" data-delete-title="${safeTitle}" title="Delete">Delete</button>
         </div>
@@ -1101,22 +1223,10 @@ function cardHtml(movie) {
 }
 
 function attachCardListeners() {
-  document.querySelectorAll('[data-watch-id]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const m = movies.find(x => x.id === btn.dataset.watchId);
-      if (m) openWatch(m);
-    });
-  });
   document.querySelectorAll('[data-copy-url]').forEach(btn => {
     btn.addEventListener('click', () => {
       const url = btn.dataset.copyUrl;
       if (url) { copyToClipboard(url); showToast('Link copied'); }
-    });
-  });
-  document.querySelectorAll('[data-download-url]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const url = btn.dataset.downloadUrl;
-      if (url) { location.href = url; showToast('Downloading…'); }
     });
   });
   document.querySelectorAll('[data-edit-id]').forEach(btn => {
@@ -1165,32 +1275,34 @@ function render() {
   attachCardListeners();
 }
 
-/* ---------- 7. Modals ---------- */
+/* ---------- 8. Modals ---------- */
 function openWatch(movie) {
   currentWatch = movie;
-  const url = normalizeUrl(movie.url);
+  const links = movie.links && movie.links.filter(l => isValidHttpUrl(l.url)) || [];
   els.watchModal.classList.add('open');
   document.getElementById('wTitle').textContent = movie.title || 'Untitled';
   const meta = [movie.genre, movie.year].filter(Boolean).join(' • ');
   document.getElementById('wMeta').textContent = meta;
   document.getElementById('wMeta').hidden = !meta;
-  document.getElementById('wUrl').textContent = url;
-  document.getElementById('wOpenBtn').href = url;
 
-  const player = document.getElementById('playerArea');
+  const qualitySelect = document.getElementById('wQuality');
+  qualitySelect.innerHTML = links.map(l => `<option value="${escapeHtml(l.url)}">${escapeHtml(l.quality)}</option>`).join('');
   const ext = document.getElementById('externalFallback');
-  ext.classList.add('hidden'); player.innerHTML = '';
-  const embed = getEmbedInfo(url);
-  if (embed.type === 'video') {
-    player.innerHTML = `<video controls autoplay playsinline class="w-full h-full" src="${escapeHtml(embed.src)}"></video>`;
-  } else if (embed.type === 'iframe') {
-    player.innerHTML = `<iframe src="${escapeHtml(embed.src)}" class="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  const player = document.getElementById('playerArea');
+
+  if (links.length) {
+    const first = links[0];
+    document.getElementById('wUrl').textContent = first.url;
+    document.getElementById('extLinkBox').textContent = first.url;
+    document.getElementById('wOpenBtn').href = first.url;
+    ext.classList.remove('hidden');
+    player.innerHTML = '';
   } else {
-    player.textContent = 'This link opens in a new tab.';
+    ext.classList.add('hidden');
+    player.textContent = 'No download links available.';
     player.style.color = 'var(--c-dim)';
     player.style.display = 'grid'; player.style.placeItems = 'center';
-    ext.classList.remove('hidden');
-    document.getElementById('extLinkBox').textContent = url;
+    document.getElementById('wOpenBtn').href = '#';
   }
 }
 function closeWatch() {
@@ -1207,17 +1319,18 @@ function openShare(movie) {
   if (movie) {
     editMode = true; editingId = movie.id;
     document.getElementById('mTitle').value = movie.title || '';
-    document.getElementById('mUrl').value = movie.url || '';
     document.getElementById('mGenre').value = movie.genre || '';
     document.getElementById('mYear').value = movie.year || '';
     document.getElementById('mPoster').value = movie.poster || '';
     document.getElementById('mDesc').value = movie.description || '';
     document.getElementById('editId').value = movie.id;
+    renderLinkRows(movie.links);
     modalTitle.textContent = 'Edit movie link';
     submit.textContent = 'Update link';
   } else {
     editMode = false; editingId = null;
     form.reset(); document.getElementById('editId').value = '';
+    renderLinkRows(null);
     modalTitle.textContent = 'Share a movie link';
     submit.textContent = 'Publish link';
   }
@@ -1231,6 +1344,7 @@ function closeShare() {
   document.getElementById('editId').value = '';
   document.getElementById('shareModalTitle').textContent = 'Share a movie link';
   document.getElementById('shareForm').querySelector('button[type="submit"]').textContent = 'Publish link';
+  renderLinkRows(null);
 }
 function openDelete(id, title) {
   pendingDeleteId = id;
@@ -1242,37 +1356,18 @@ function closeDelete() {
   els.deleteModal.classList.remove('open');
 }
 
-/* ---------- 8. Embed detection ---------- */
+/* ---------- 9. Embed detection (legacy, kept for direct links) ---------- */
 function getEmbedInfo(url) {
   try {
     const u = new URL(url);
     const host = u.hostname.replace(/^www\./,'').toLowerCase();
     const path = u.pathname;
     if (/\.(mp4|webm|ogg|m4v)(\?.*)?$/i.test(path)) return { type: 'video', src: url };
-    if (host === 'archive.org' && path.startsWith('/details/')) {
-      const id = path.replace('/details/','').split('/')[0];
-      if (id) return { type: 'iframe', src: 'https://archive.org/embed/' + encodeURIComponent(id) };
-    }
-    if ((host === 'youtube.com' || host === 'm.youtube.com') && u.searchParams.get('v')) {
-      return { type: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(u.searchParams.get('v')) + '?rel=0' };
-    }
-    if (host === 'youtu.be') {
-      const id = path.slice(1).split('/')[0];
-      if (id) return { type: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0' };
-    }
-    if (host === 'vimeo.com') {
-      const id = path.slice(1).split('/')[0];
-      if (/^\d+$/.test(id)) return { type: 'iframe', src: 'https://player.vimeo.com/video/' + id };
-    }
-    if (host === 'drive.google.com') {
-      const m = path.match(/\/file\/d\/([^/]+)/);
-      if (m && m[1]) return { type: 'iframe', src: 'https://drive.google.com/file/d/' + m[1] + '/preview' };
-    }
     return { type: 'external', src: url };
   } catch { return { type: 'external', src: url }; }
 }
 
-/* ---------- 9. Event listeners ---------- */
+/* ---------- 10. Event listeners ---------- */
 els.signInBtn.addEventListener('click', () => {
   if (auth) signInWithPopup(auth, new GoogleAuthProvider()).catch(err => {
     console.error(err); showToast('Sign-in failed. Try again.', 'error');
@@ -1285,6 +1380,16 @@ els.promptSignInBtn.addEventListener('click', () => {
   if (auth) signInWithPopup(auth, new GoogleAuthProvider()).catch(err => {
     console.error(err); showToast('Sign-in failed. Try again.', 'error');
   });
+});
+
+document.getElementById('addLinkBtn').addEventListener('click', () => {
+  const rows = document.querySelectorAll('.link-row');
+  if (rows.length >= QUALITIES.length) { showToast('Maximum 3 qualities (720p, 1080p, 2160p).', 'error'); return; }
+  const existing = Array.from(rows).map(r => r.querySelector('.link-quality').value);
+  const next = QUALITIES.find(q => !existing.includes(q)) || '720p';
+  const html = linkRowHtml(next, '', rows.length);
+  document.getElementById('linkRows').insertAdjacentHTML('beforeend', html);
+  attachLinkRowListeners();
 });
 
 document.getElementById('closeShareBtn').addEventListener('click', closeShare);
@@ -1308,16 +1413,18 @@ document.getElementById('shareForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!isAdmin()) { showToast('Only admins can share links.', 'error'); return; }
   const title = document.getElementById('mTitle').value.trim();
-  const url = normalizeUrl(document.getElementById('mUrl').value);
   const genre = document.getElementById('mGenre').value;
   const year = parseInt(document.getElementById('mYear').value, 10) || undefined;
   const poster = normalizeUrl(document.getElementById('mPoster').value);
   const desc = document.getElementById('mDesc').value.trim();
-  if (!title || !isValidHttpUrl(url)) { showToast('Enter a valid title and URL.', 'error'); return; }
+  const links = collectLinks();
+  if (!title || links.length === 0) { showToast('Enter a title and at least one download link.', 'error'); return; }
+  const validLinks = links.filter(l => isValidHttpUrl(l.url));
+  if (validLinks.length === 0) { showToast('Enter at least one valid URL.', 'error'); return; }
   const btn = e.target.querySelector('button[type="submit"]');
   const old = btn.textContent;
   btn.disabled = true; btn.textContent = editMode ? 'Updating…' : 'Publishing…';
-  const payload = { title, url, genre, year, poster: isValidHttpUrl(poster) ? poster : '', description: desc };
+  const payload = { title, links: validLinks, genre, year, poster: isValidHttpUrl(poster) ? poster : '', description: desc };
   if (editMode) { await updateMovie(editingId, payload); editMode = false; editingId = null; }
   else { await addMovie(payload); }
   btn.disabled = false; btn.textContent = old;
@@ -1336,7 +1443,13 @@ document.getElementById('clearSearchBtn').addEventListener('click', () => {
   render();
 });
 
-/* ---------- 10. Boot ---------- */
+/* ---------- 11. Boot ---------- */
+document.getElementById('wQuality').addEventListener('change', () => {
+  const url = document.getElementById('wQuality').value;
+  document.getElementById('wUrl').textContent = url;
+  document.getElementById('extLinkBox').textContent = url;
+  document.getElementById('wOpenBtn').href = url;
+});
 initFirebase();
 </script>
 </body>

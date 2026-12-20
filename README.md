@@ -9,12 +9,13 @@ Ad-free movie link sharing with **role-based access**:
 ## No code edits needed
 
 Manage your library entirely through the UI once signed in as admin:
-- **Share a movie** → add a link
-- **Edit** on a card → fix title/link/genre/year/poster/note
-- **Delete** on a card → remove a link
-- **Watch / Copy / Download** → open inline or in a new tab
+- **Share a movie** → add a title, genre, year, poster, note, and one or more download links with qualities (720p, 1080p, 2160p)
+- **Edit** on a card → fix any field, add/remove quality links
+- **Delete** on a card → remove a movie
+- **Download** on a card → choose a quality (720p/1080p/2160p) and download directly
+- **Copy** → copy a link to clipboard
 
-Data lives in **Firestore**, so it persists across devices (unlike the earlier localStorage version).
+Each movie can have up to 3 quality links. Data lives in **Firestore**, so it persists across devices.
 
 ## One-time setup (you do this once)
 

@@ -957,8 +957,13 @@ function updateAuthUI(user) {
     els.authName.textContent = user.displayName || user.email || 'You';
     els.authRole.textContent = userRole === 'admin' ? 'Admin' : 'User';
     els.authRole.className = 'auth-role ' + (userRole === 'admin' ? '' : '');
-    if (user.photoURL) els.authAvatar.innerHTML = `<img src="${escapeHtml(user.photoURL)}" alt="">`;
-    else els.authAvatar.innerHTML = '';
+    const display = user.displayName || user.email || 'You';
+    const initials = display.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?';
+    if (user.photoURL) {
+      els.authAvatar.innerHTML = `<img src="${escapeHtml(user.photoURL)}" alt="">`;
+    } else {
+      els.authAvatar.innerHTML = `<div style="width:100%;height:100%;display:grid;place-items:center;background:var(--c-magenta);color:var(--c-void);font-family:var(--f-display);font-weight:700;font-size:12px;letter-spacing:0.08em">${escapeHtml(initials)}</div>`;
+    }
     els.openShareBtn.classList.toggle('hidden', !isAdmin());
     els.emptyShareBtn.classList.toggle('hidden', !isAdmin());
     document.getElementById('footerRole').classList.remove('hidden');

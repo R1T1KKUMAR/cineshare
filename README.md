@@ -1,19 +1,68 @@
 # CineShare
 
-A single-file, ad-free movie link sharing board. Share direct streaming links, browse by genre, and watch them inline or in a new tab — no popups, no tracking.
+Ad-free movie link sharing with **role-based access**:
 
-## Design
-
-Built with the [frontend-design skill](https://github.com/omacom/omarchy) mindset: one memorable element (the marquee hero featuring the latest shared film), film-leader gold on a deep-cinema black, Oswald display type paired with Inter body, sharp hairline-border cards instead of the rounded SaaS-kit, and sentence-case copy throughout.
+- **Admin** (you, by email): sign in with Google → share, edit, and delete movie links.
+- **User** (anyone who signs in with Google): watch/copy links only — no write access.
+- **Not signed in**: can browse titles but cannot watch.
 
 ## No code edits needed
 
-Manage your library entirely through the UI — open the page and click **Share a movie** to add a link. Every card has **Watch**, **Copy**, **Edit**, and **Delete** buttons, so you can fix or remove any link without touching the code.
+Manage your library entirely through the UI once signed in as admin:
+- **Share a movie** → add a link
+- **Edit** on a card → fix title/link/genre/year/poster/note
+- **Delete** on a card → remove a link
+- **Watch / Copy / Download** → open inline or in a new tab
 
-Your library is saved to your browser's `localStorage`, so it persists across refreshes but is per-device/per-browser (no cross-device sync on the free static host).
+Data lives in **Firestore**, so it persists across devices (unlike the earlier localStorage version).
+
+## One-time setup (you do this once)
+
+### 1. Firebase project
+Create a free project at https://console.firebase.google.com (Spark plan). Add a **Web app** and copy its config object.
+
+### 2. Paste config into `index.html`
+Open `index.html` and fill the `firebaseConfig` block near the top of the `<script>`:
+
+```js
+const firebaseConfig = {
+  apiKey: "…",
+  authDomain: "…",
+  projectId: "…",
+  storageBucket: "…",
+  messagingSenderId: "…",
+  appId: "…"
+};
+```
+
+### 3. Set the admin email(s)
+In the same script block, edit `ADMIN_EMAILS`:
+
+```js
+const ADMIN_EMAILS = ['you@gmail.com']; // only these get add/edit/delete
+```
+Everyone else who signs in with Google is a **read-only user**.
+
+### 4. Firestore rules
+In the Firebase console → Firestore Database → Rules, set:
+
+```js
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /movies/{doc} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null;
+    }
+  }
+}
+```
+(Admins are enforced in-app by email; you can tighten rules further by storing a `role` field on users.)
+
+### 5. Enable Google sign-in
+Firebase console → Authentication → Sign-in method → **Google** → Enable.
 
 ## Deploy
 
-Static HTML — drop `index.html` on any static host. (The original Firebase real-time sync can be re-layered in behind a `__firebase_config`.)
+Static HTML — drop `index.html` on any static host (GitHub Pages, Netlify, Vercel, etc.). Firebase config is public by design (it's client-side), so it's safe to commit.
 
 Live: https://R1T1KKUMAR.github.io/cineshare/

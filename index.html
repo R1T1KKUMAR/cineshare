@@ -23,6 +23,8 @@
     --c-ink: #f3f4f6;
     --c-dim: #94a3b8;
     --c-dim-dim: #64748b;
+    --c-user: #60a5fa;
+    --c-admin: #fbbf24;
 
     --f-display: 'Oswald', 'Inter', sans-serif;
     --f-body: 'Inter', sans-serif;
@@ -48,7 +50,6 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Respect reduced motion: kill all non-interaction animation */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -62,7 +63,6 @@
   a:hover { border-bottom-color: var(--c-marquee); }
   :focus-visible { outline: 2px solid var(--c-marquee); outline-offset: 2px; }
 
-  /* Ambient top glow — single decorative element, kept subtle */
   .ambient {
     position: fixed;
     top: 0; left: 0; right: 0;
@@ -87,7 +87,7 @@
     padding: 16px 20px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
   @media (min-width: 640px) {
     .header-inner { flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 24px; }
@@ -122,6 +122,7 @@
     margin-top: 2px;
     letter-spacing: 0.04em;
   }
+
   .search-wrap {
     position: relative;
     flex: 1;
@@ -197,6 +198,29 @@
     padding: 4px; display: none;
   }
   .clear-search svg { width: 16px; height: 16px; }
+
+  /* Auth bar */
+  .auth-bar {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px;
+  }
+  .auth-user {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--c-ink);
+  }
+  .auth-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--c-trim); overflow: hidden; flex-shrink: 0;
+  }
+  .auth-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .auth-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+  .auth-role {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+    padding: 1px 6px; border-radius: 999px;
+    background: rgba(96,165,250,0.15); color: var(--c-user); border: 1px solid rgba(96,165,250,0.25);
+  }
+  .auth-role.admin { background: rgba(251,191,36,0.15); color: var(--c-marquee); border-color: rgba(251,191,36,0.3); }
+  .auth-actions { display: flex; align-items: center; gap: 6px; }
 
   /* ===== Hero / Marquee ===== */
   .hero {
@@ -402,6 +426,18 @@
   }
   .card-actions .btn { flex: 1; font-size: 12.5px; padding: 8px 10px; }
 
+  /* Role badge on cards (admin markers) */
+  .card-role-tag {
+    position: absolute; top: 10px; right: 10px;
+    font-size: 9px; font-weight: 700; font-family: var(--f-display);
+    color: var(--c-screen);
+    background: var(--c-marquee);
+    padding: 2px 8px; border-radius: 999px;
+    letter-spacing: 0.08em;
+  }
+  .admin-only { display: none; }
+  body.is-admin .admin-only { display: inline-flex; }
+
   /* Empty state */
   .empty {
     text-align: center;
@@ -421,6 +457,16 @@
   .empty-icon svg { width: 26px; height: 26px; }
   .empty h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; font-family: var(--f-display); letter-spacing: -0.01em; }
   .empty p { margin: 0 0 24px; color: var(--c-dim); font-size: 14px; max-width: 420px; margin-left: auto; margin-right: auto; }
+
+  /* Sign-in prompt */
+  .signin-prompt {
+    text-align: center; padding: 48px 16px;
+    border: 1px dashed var(--c-trim);
+    border-radius: var(--radius);
+    background: rgba(255,255,255,0.015);
+  }
+  .signin-prompt h3 { margin: 0 0 8px; font-size: 19px; font-weight: 700; font-family: var(--f-display); letter-spacing: -0.01em; color: var(--c-ink); }
+  .signin-prompt p { margin: 0 0 20px; color: var(--c-dim); font-size: 14px; max-width: 420px; margin-left: auto; margin-right: auto; }
 
   /* ===== Footer ===== */
   footer {
@@ -548,7 +594,20 @@
     </div>
 
     <div class="actions-row">
-      <button id="openShareBtn" class="btn btn-primary">Share a movie</button>
+      <div class="auth-bar hidden" id="authBar">
+        <div class="auth-user">
+          <div class="auth-avatar"><img id="authAvatar" src="" alt=""></div>
+          <div>
+            <div class="auth-name" id="authName">You</div>
+            <div class="auth-role" id="authRole">User</div>
+          </div>
+        </div>
+        <div class="auth-actions">
+          <button id="signOutBtn" class="btn btn-ghost">Sign out</button>
+        </div>
+      </div>
+      <button id="signInBtn" class="btn btn-primary">Sign in with Google</button>
+      <button id="openShareBtn" class="btn btn-primary admin-only hidden">Share a movie</button>
     </div>
   </div>
 </header>
@@ -577,8 +636,13 @@
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
         </div>
         <h3>No matches</h3>
-        <p>Try a different genre or search term, or <span class="share-link" style="color:var(--c-marquee);cursor:pointer">share a movie</span> to the board.</p>
-        <button id="emptyShareBtn" class="btn btn-primary" style="display:none">Share a movie</button>
+        <p>Try a different genre or search term.</p>
+        <button id="emptyShareBtn" class="btn btn-primary admin-only hidden">Share a movie</button>
+      </div>
+      <div class="signin-prompt hidden" id="signinPrompt">
+        <h3>Sign in to explore the board</h3>
+        <p>Sign in with Google to watch movies. Admins can share and manage links.</p>
+        <button id="promptSignInBtn" class="btn btn-primary">Sign in with Google</button>
       </div>
     </div>
   </section>
@@ -588,16 +652,16 @@
 <footer>
   <div class="footer-inner">
     <p>CineShare — direct, ad-free movie links. Links open in a new tab.</p>
-    <p>Your library is saved in your browser.</p>
+    <p id="footerRole" class="hidden"></p>
   </div>
 </footer>
 
-<!-- Share modal -->
+<!-- Share / Edit modal -->
 <div class="modal-overlay" id="shareModal">
   <div class="modal">
     <div class="modal-header">
       <div class="modal-header-left">
-        <h2 class="modal-title">Share a movie link</h2>
+        <h2 class="modal-title" id="shareModalTitle">Share a movie link</h2>
       </div>
       <button id="closeShareBtn" class="modal-close" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
     </div>
@@ -638,6 +702,7 @@
           <label for="mDesc">Why watch it?</label>
           <textarea id="mDesc" rows="3" maxlength="220" placeholder="A short note for the community…"></textarea>
         </div>
+        <input type="hidden" id="editId">
         <div class="form-actions">
           <button type="button" id="cancelShareBtn" class="btn btn-ghost">Cancel</button>
           <button type="submit" class="btn btn-primary">Publish link</button>
@@ -693,35 +758,42 @@
 
 <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-<script>
+<script type="module">
 /* ================================================================
-   CineShare application logic
-   Data lives in localStorage so the page works standalone on any
-   static host (GitHub Pages, etc.). Firebase can be layered in later.
+   CineShare — with Firebase Auth (Google) + Firestore
+   Roles: admin (full CRUD) | user (watch / copy only)
    ================================================================ */
 
-const STORAGE_KEY = 'cineshare:v1';
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {
+  getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, updateDoc, serverTimestamp, query, orderBy
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+/* ---------- 1. Firebase config (fill in your project values) ---------- */
+const firebaseConfig = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
+/* Emails that get admin rights (full add/edit/delete). Everyone else = user. */
+const ADMIN_EMAILS = ['ritikkumar12bicbly@gmail.com']; // <-- add your email here
+
 const GENRES = ['All', 'Action', 'Comedy', 'Drama', 'Sci-Fi', 'Thriller', 'Documentary', 'Classics'];
 
-const SAMPLES = [
-  { title: 'Night of the Living Dead', url: 'https://archive.org/details/night_of_the_living_dead', genre: 'Thriller', year: 1968, poster: '', description: "George A. Romero's groundbreaking horror-thriller. Public domain full feature on Internet Archive." },
-  { title: 'Charade', url: 'https://archive.org/details/Charade_1963', genre: 'Classics', year: 1963, poster: '', description: 'Audrey Hepburn and Cary Grant in a witty Parisian mystery-romance.' },
-  { title: 'His Girl Friday', url: 'https://archive.org/details/his_girl_friday', genre: 'Comedy', year: 1940, poster: '', description: 'Rapid-fire screwball comedy starring Cary Grant and Rosalind Russell.' },
-  { title: 'Plan 9 from Outer Space', url: 'https://archive.org/details/Plan_9_from_Outer_Space_1959', genre: 'Sci-Fi', year: 1959, poster: '', description: "Ed Wood's legendary cult sci-fi B-movie." },
-  { title: 'The Big Sleep', url: 'https://archive.org/details/the_big_sleep_1946', genre: 'Classics', year: 1946, poster: '', description: 'Humphrey Bogart and Lauren Bacall in Howard Hawks\'s noir classic.' }
-];
+let app, auth, db, currentUser = null, userRole = 'user', movies = [];
 
-let movies = [];
-let activeGenre = 'All';
-let searchQuery = '';
-let pendingDeleteId = null;
-let currentWatch = null;
-let editMode = false;
-let editingId = null;
-
+/* ---------- 2. DOM refs ---------- */
 const els = {
   grid: document.getElementById('moviesGrid'),
   empty: document.getElementById('emptyState'),
+  signinPrompt: document.getElementById('signinPrompt'),
   pills: document.getElementById('genrePills'),
   search: document.getElementById('searchInput'),
   clearSearch: document.getElementById('clearSearchBtn'),
@@ -729,27 +801,29 @@ const els = {
   sectionNote: document.getElementById('sectionNote'),
   heroInner: document.getElementById('heroInner'),
   heroSection: document.getElementById('heroSection'),
+  signInBtn: document.getElementById('signInBtn'),
+  signOutBtn: document.getElementById('signOutBtn'),
+  openShareBtn: document.getElementById('openShareBtn'),
+  authBar: document.getElementById('authBar'),
+  authName: document.getElementById('authName'),
+  authRole: document.getElementById('authRole'),
+  authAvatar: document.getElementById('authAvatar'),
   shareModal: document.getElementById('shareModal'),
   watchModal: document.getElementById('watchModal'),
-  deleteModal: document.getElementById('deleteModal')
+  deleteModal: document.getElementById('deleteModal'),
+  emptyShareBtn: document.getElementById('emptyShareBtn'),
+  promptSignInBtn: document.getElementById('promptSignInBtn')
 };
 
-function load() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) movies = JSON.parse(raw);
-  } catch (e) { movies = []; }
-  if (!movies.length) {
-    movies = SAMPLES.map((m, i) => ({ id: 'sample-' + i, ...m, createdAt: Date.now() - (4 - i) * 1000 }));
-    save();
-  }
-  render();
-}
-function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(movies)); } catch (e) {}
-  render();
-}
+let activeGenre = 'All';
+let searchQuery = '';
+let pendingDeleteId = null;
+let currentWatch = null;
+let editMode = false;
+let editingId = null;
 
+/* ---------- 3. Helpers ---------- */
+function isAdmin() { return userRole === 'admin'; }
 function escapeHtml(str) {
   if (!str) return '';
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
@@ -768,36 +842,147 @@ function posterHtml(movie) {
   if (p) return `<img src="${escapeHtml(p)}" alt="${escapeHtml(movie.title)} poster" loading="lazy" onerror="this.parentElement.innerHTML=\`${fallback.replace(/\$/g,'$$$$')}\`">`;
   return fallback;
 }
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + (type === 'error' ? 'error' : 'success');
+  const icon = type === 'error'
+    ? '<svg class="tv-icon" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+    : '<svg class="tv-icon" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>';
+  toast.innerHTML = icon + '<span>' + escapeHtml(message) + '</span>';
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0'; toast.style.transform = 'translateY(10px)';
+    setTimeout(() => toast.remove(), 250);
+  }, 2400);
+}
+function copyToClipboard(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(ta);
+  if (!ok) showToast('Could not copy link.', 'error');
+  else showToast('Link copied');
+}
 
-// ---------- Render ----------
-function render() {
-  renderPills();
-  const q = searchQuery.trim().toLowerCase();
-  const filtered = movies.filter(m => {
-    const gOk = activeGenre === 'All' || m.genre === activeGenre;
-    const sOk = !q || (m.title && m.title.toLowerCase().includes(q)) || (m.description && m.description.toLowerCase().includes(q));
-    return gOk && sOk;
-  }).slice().sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+/* ---------- 4. Auth ---------- */
+async function initFirebase() {
+  if (!firebaseConfig.apiKey) {
+    console.warn('Firebase config not filled in — running in demo/local mode.');
+    return false;
+  }
+  try {
+    app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
 
-  // Hero: newest movie overall (unfiltered), quiet when empty
-  const allSorted = movies.slice().sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-  const featured = allSorted[0];
-  renderHero(featured);
+    els.signInBtn.addEventListener('click', () => {
+      signInWithPopup(auth, provider).catch(err => {
+        console.error(err);
+        showToast('Sign-in failed. Try again.', 'error');
+      });
+    });
+    els.signOutBtn.addEventListener('click', () => {
+      signOut(auth).catch(err => showToast('Sign-out failed.', 'error'));
+    });
+    els.promptSignInBtn.addEventListener('click', () => {
+      signInWithPopup(auth, provider).catch(err => {
+        console.error(err);
+        showToast('Sign-in failed. Try again.', 'error');
+      });
+    });
 
-  els.sectionNote.textContent = `${filtered.length} ${filtered.length === 1 ? 'movie' : 'movies'}`;
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        userRole = ADMIN_EMAILS.includes((user.email || '').toLowerCase()) ? 'admin' : 'user';
+        document.body.classList.toggle('is-admin', userRole === 'admin');
+        updateAuthUI(user);
+        loadMovies();
+      } else {
+        userRole = 'user';
+        document.body.classList.remove('is-admin');
+        updateAuthUI(null);
+        loadMovies();
+      }
+    });
+    return true;
+  } catch (err) {
+    console.warn('Firebase init failed:', err.message);
+    return false;
+  }
+}
 
-  if (filtered.length === 0) {
-    els.grid.classList.add('hidden');
-    els.empty.classList.remove('hidden');
+function updateAuthUI(user) {
+  if (user) {
+    els.signInBtn.classList.add('hidden');
+    els.authBar.classList.remove('hidden');
+    els.authName.textContent = user.displayName || user.email || 'You';
+    els.authRole.textContent = userRole === 'admin' ? 'Admin' : 'User';
+    els.authRole.className = 'auth-role ' + (userRole === 'admin' ? 'admin' : '');
+    if (user.photoURL) els.authAvatar.innerHTML = `<img src="${escapeHtml(user.photoURL)}" alt="">`;
+    else els.authAvatar.innerHTML = '';
+    els.openShareBtn.classList.toggle('hidden', !isAdmin());
+    els.emptyShareBtn.classList.toggle('hidden', !isAdmin());
+    document.getElementById('footerRole').classList.remove('hidden');
+    document.getElementById('footerRole').textContent = 'Signed in as ' + userRole + ' (' + (user.email || '') + ')';
+  } else {
+    els.signInBtn.classList.remove('hidden');
+    els.authBar.classList.add('hidden');
+    els.openShareBtn.classList.add('hidden');
+    els.emptyShareBtn.classList.add('hidden');
+    document.getElementById('footerRole').classList.add('hidden');
+  }
+}
+
+/* ---------- 5. Firestore movies ---------- */
+async function loadMovies() {
+  if (!db) {
+    // demo fallback: localStorage only, read-only for everyone
+    try {
+      const raw = localStorage.getItem('cineshare:demo');
+      movies = raw ? JSON.parse(raw) : [];
+    } catch { movies = []; }
+    render();
     return;
   }
-  els.empty.classList.add('hidden');
-  els.grid.classList.remove('hidden');
-
-  els.grid.innerHTML = filtered.map(movie => cardHtml(movie)).join('');
-
-  attachCardListeners();
+  const colRef = collection(db, 'movies');
+  const q = query(colRef, orderBy('createdAt', 'desc'));
+  onSnapshot(q, (snapshot) => {
+    movies = [];
+    snapshot.forEach((docSnap) => {
+      movies.push({ id: docSnap.id, ...docSnap.data() });
+    });
+    render();
+  }, (err) => {
+    console.error('Firestore error:', err);
+    showToast('Could not load movie board.', 'error');
+  });
 }
+
+async function addMovie(data) {
+  if (!db) { showToast('Firebase not configured.', 'error'); return; }
+  await addDoc(collection(db, 'movies'), {
+    ...data,
+    createdAt: serverTimestamp(),
+    sharedBy: currentUser ? currentUser.uid : null
+  });
+  showToast('Link published');
+}
+async function updateMovie(id, data) {
+  if (!db) { showToast('Firebase not configured.', 'error'); return; }
+  await updateDoc(doc(db, 'movies', id), { ...data, updatedAt: serverTimestamp() });
+  showToast('Link updated');
+}
+async function deleteMovie(id) {
+  if (!db) { showToast('Firebase not configured.', 'error'); return; }
+  await deleteDoc(doc(db, 'movies', id));
+  showToast('Link removed');
+}
+
+/* ---------- 6. Render ---------- */
 function renderPills() {
   els.pills.innerHTML = GENRES.map(g => {
     const active = g === activeGenre;
@@ -810,16 +995,15 @@ function renderPills() {
     });
   });
 }
+
 function renderHero(movie) {
-  if (!movie) {
-    els.heroSection.classList.add('hidden');
-    return;
-  }
+  if (!movie) { els.heroSection.classList.add('hidden'); return; }
   els.heroSection.classList.remove('hidden');
   const genreChip = movie.genre ? `<span class="hero-tag">${escapeHtml(movie.genre)}</span>` : '';
   const metaParts = [movie.genre, movie.year].filter(Boolean);
   const meta = metaParts.length ? `<div class="hero-meta"><span>${escapeHtml(movie.genre)}</span>${movie.year ? `<span>${escapeHtml(movie.year)}</span>` : ''}</div>` : '';
   const desc = movie.description ? `<p style="font-size:14px;color:var(--c-dim);max-width:42ch;line-height:1.6">${escapeHtml(movie.description)}</p>` : '';
+  const validUrl = isValidHttpUrl(movie.url) ? movie.url : '';
   els.heroInner.innerHTML = `
     <div class="hero-poster">${posterHtml(movie)}</div>
     <div>
@@ -829,16 +1013,27 @@ function renderHero(movie) {
       ${desc}
       <div class="hero-actions">
         <button class="btn btn-primary" data-watch-id="${escapeHtml(movie.id)}">Watch</button>
-        <button class="btn btn-ghost" data-copy-url="${escapeHtml(isValidHttpUrl(movie.url) ? movie.url : '')}">Copy link</button>
+        ${validUrl ? `<button class="btn btn-ghost" data-copy-url="${escapeHtml(validUrl)}">Copy link</button>` : ''}
+        ${isAdmin() ? `<button class="btn btn-ghost admin-only" data-edit-id="${escapeHtml(movie.id)}">Edit</button>` : ''}
       </div>
     </div>
   `;
-  els.heroInner.querySelector('[data-watch-id]').addEventListener('click', () => openWatch(movie));
-  els.heroInner.querySelector('[data-copy-url]').addEventListener('click', (e) => {
-    const url = e.currentTarget.dataset.copyUrl;
-    if (url) { copyToClipboard(url); showToast('Link copied'); }
+  bindHeroButtons(movie.id, validUrl);
+}
+
+function bindHeroButtons(id, validUrl) {
+  const watch = els.heroInner.querySelector('[data-watch-id]');
+  const copy = els.heroInner.querySelector('[data-copy-url]');
+  const edit = els.heroInner.querySelector('[data-edit-id]');
+  if (watch) watch.addEventListener('click', () => {
+    const m = movies.find(x => x.id === id); if (m) openWatch(m);
+  });
+  if (copy) copy.addEventListener('click', () => { if (validUrl) { copyToClipboard(validUrl); showToast('Link copied'); } });
+  if (edit) edit.addEventListener('click', () => {
+    const m = movies.find(x => x.id === id); if (m) openShare(m);
   });
 }
+
 function cardHtml(movie) {
   const safeTitle = escapeHtml(movie.title);
   const safeDesc = escapeHtml(movie.description || '');
@@ -847,26 +1042,25 @@ function cardHtml(movie) {
   const validUrl = isValidHttpUrl(movie.url) ? movie.url : '#';
   const poster = posterHtml(movie);
   const yearEl = safeYear ? `<span class="card-year">${safeYear}</span>` : '';
+  const isDirectVideo = /\.(mp4|webm|ogg|m4v)(\?.*)?$/i.test(new URL(validUrl).pathname);
   return `
     <article class="card" data-id="${escapeHtml(movie.id)}">
-      <div class="card-media">
-        ${poster}
-        <span class="card-genre">${safeGenre}</span>
-        ${yearEl}
-      </div>
+      <div class="card-media">${poster}${yearEl}</div>
       <div class="card-body">
         <h3 class="card-title" title="${safeTitle}">${safeTitle}</h3>
         <p class="card-desc" title="${safeDesc}">${safeDesc || 'No description added.'}</p>
         <div class="card-actions">
           <button class="btn btn-primary" data-watch-id="${escapeHtml(movie.id)}">Watch</button>
-          <button class="btn btn-ghost" data-copy-url="${escapeHtml(validUrl)}" title="Copy link">Copy</button>
-          <button class="btn btn-ghost" data-edit-id="${escapeHtml(movie.id)}" title="Edit link">Edit</button>
-          <button class="btn btn-danger" data-delete-id="${escapeHtml(movie.id)}" data-delete-title="${safeTitle}" title="Delete">Delete</button>
+          ${isDirectVideo ? `<button class="btn btn-ghost" data-download-url="${escapeHtml(validUrl)}">Download</button>` : ''}
+          ${validUrl !== '#' ? `<button class="btn btn-ghost" data-copy-url="${escapeHtml(validUrl)}" title="Copy link">Copy</button>` : ''}
+          <button class="btn btn-ghost admin-only" data-edit-id="${escapeHtml(movie.id)}" title="Edit link">Edit</button>
+          <button class="btn btn-danger admin-only" data-delete-id="${escapeHtml(movie.id)}" data-delete-title="${safeTitle}" title="Delete">Delete</button>
         </div>
       </div>
     </article>
   `;
 }
+
 function attachCardListeners() {
   document.querySelectorAll('[data-watch-id]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -880,6 +1074,12 @@ function attachCardListeners() {
       if (url) { copyToClipboard(url); showToast('Link copied'); }
     });
   });
+  document.querySelectorAll('[data-download-url]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const url = btn.dataset.downloadUrl;
+      if (url) { location.href = url; showToast('Downloading…'); }
+    });
+  });
   document.querySelectorAll('[data-edit-id]').forEach(btn => {
     btn.addEventListener('click', () => {
       const m = movies.find(x => x.id === btn.dataset.editId);
@@ -891,7 +1091,42 @@ function attachCardListeners() {
   });
 }
 
-// ---------- Modals ----------
+function render() {
+  renderPills();
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = movies.filter(m => {
+    const gOk = activeGenre === 'All' || m.genre === activeGenre;
+    const sOk = !q || (m.title && m.title.toLowerCase().includes(q)) || (m.description && m.description.toLowerCase().includes(q));
+    return gOk && sOk;
+  }).slice().sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+
+  const allSorted = movies.slice().sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  renderHero(allSorted[0]);
+
+  els.sectionNote.textContent = `${filtered.length} ${filtered.length === 1 ? 'movie' : 'movies'}`;
+
+  const signedIn = !!currentUser;
+  if (filtered.length === 0) {
+    els.grid.classList.add('hidden');
+    els.empty.classList.remove('hidden');
+    els.signinPrompt.classList.add('hidden');
+    return;
+  }
+  if (!signedIn) {
+    els.grid.classList.add('hidden');
+    els.empty.classList.add('hidden');
+    els.signinPrompt.classList.remove('hidden');
+    return;
+  }
+  els.signinPrompt.classList.add('hidden');
+  els.empty.classList.add('hidden');
+  els.grid.classList.remove('hidden');
+
+  els.grid.innerHTML = filtered.map(cardHtml).join('');
+  attachCardListeners();
+}
+
+/* ---------- 7. Modals ---------- */
 function openWatch(movie) {
   currentWatch = movie;
   const url = normalizeUrl(movie.url);
@@ -905,9 +1140,7 @@ function openWatch(movie) {
 
   const player = document.getElementById('playerArea');
   const ext = document.getElementById('externalFallback');
-  ext.classList.add('hidden');
-  player.innerHTML = '';
-
+  ext.classList.add('hidden'); player.innerHTML = '';
   const embed = getEmbedInfo(url);
   if (embed.type === 'video') {
     player.innerHTML = `<video controls autoplay playsinline class="w-full h-full" src="${escapeHtml(embed.src)}"></video>`;
@@ -916,8 +1149,7 @@ function openWatch(movie) {
   } else {
     player.textContent = 'This link opens in a new tab.';
     player.style.color = 'var(--c-dim)';
-    player.style.display = 'grid';
-    player.style.placeItems = 'center';
+    player.style.display = 'grid'; player.style.placeItems = 'center';
     ext.classList.remove('hidden');
     document.getElementById('extLinkBox').textContent = url;
   }
@@ -928,26 +1160,25 @@ function closeWatch() {
   document.getElementById('playerArea').innerHTML = '';
   document.getElementById('externalFallback').classList.add('hidden');
 }
+
 function openShare(movie) {
   const form = document.getElementById('shareForm');
   const submit = form.querySelector('button[type="submit"]');
-  const modalTitle = document.querySelector('#shareModal .modal-title');
-
+  const modalTitle = document.getElementById('shareModalTitle');
   if (movie) {
-    editMode = true;
-    editingId = movie.id;
+    editMode = true; editingId = movie.id;
     document.getElementById('mTitle').value = movie.title || '';
     document.getElementById('mUrl').value = movie.url || '';
     document.getElementById('mGenre').value = movie.genre || '';
     document.getElementById('mYear').value = movie.year || '';
     document.getElementById('mPoster').value = movie.poster || '';
     document.getElementById('mDesc').value = movie.description || '';
+    document.getElementById('editId').value = movie.id;
     modalTitle.textContent = 'Edit movie link';
     submit.textContent = 'Update link';
   } else {
-    editMode = false;
-    editingId = null;
-    form.reset();
+    editMode = false; editingId = null;
+    form.reset(); document.getElementById('editId').value = '';
     modalTitle.textContent = 'Share a movie link';
     submit.textContent = 'Publish link';
   }
@@ -955,14 +1186,12 @@ function openShare(movie) {
   document.getElementById('mTitle').focus();
 }
 function closeShare() {
-  editMode = false;
-  editingId = null;
+  editMode = false; editingId = null;
   els.shareModal.classList.remove('open');
   document.getElementById('shareForm').reset();
-  const modalTitle = document.querySelector('#shareModal .modal-title');
-  const submit = document.getElementById('shareForm').querySelector('button[type="submit"]');
-  if (modalTitle) modalTitle.textContent = 'Share a movie link';
-  if (submit) submit.textContent = 'Publish link';
+  document.getElementById('editId').value = '';
+  document.getElementById('shareModalTitle').textContent = 'Share a movie link';
+  document.getElementById('shareForm').querySelector('button[type="submit"]').textContent = 'Publish link';
 }
 function openDelete(id, title) {
   pendingDeleteId = id;
@@ -974,27 +1203,7 @@ function closeDelete() {
   els.deleteModal.classList.remove('open');
 }
 
-// ---------- Data ----------
-function addMovie(data) {
-  const id = 'm-' + Date.now() + '-' + Math.floor(Math.random()*1000);
-  movies.unshift({ id, ...data, createdAt: Date.now() });
-  save();
-  showToast('Link published');
-}
-function updateMovie(id, data) {
-  const idx = movies.findIndex(m => m.id === id);
-  if (idx === -1) return;
-  movies[idx] = { ...movies[idx], ...data };
-  save();
-  showToast('Link updated');
-}
-function deleteMovie(id) {
-  movies = movies.filter(m => m.id !== id);
-  save();
-  showToast('Link removed');
-}
-
-// ---------- Embed detection ----------
+/* ---------- 8. Embed detection ---------- */
 function getEmbedInfo(url) {
   try {
     const u = new URL(url);
@@ -1024,42 +1233,29 @@ function getEmbedInfo(url) {
   } catch { return { type: 'external', src: url }; }
 }
 
-// ---------- Clipboard & toast ----------
-function copyToClipboard(text) {
-  const ta = document.createElement('textarea');
-  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-  document.body.appendChild(ta); ta.focus(); ta.select();
-  const ok = document.execCommand('copy');
-  document.body.removeChild(ta);
-  if (!ok) showToast('Could not copy link.', 'error');
-}
-function showToast(message, type = 'success') {
-  const container = document.getElementById('toast-container');
-  const toast = document.createElement('div');
-  toast.className = 'toast ' + (type === 'error' ? 'error' : 'success');
-  const icon = type === 'error'
-    ? '<svg class="tv-icon" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
-    : '<svg class="tv-icon" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>';
-  toast.innerHTML = icon + '<span>' + escapeHtml(message) + '</span>';
-  container.appendChild(toast);
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateY(10px)';
-    setTimeout(() => toast.remove(), 250);
-  }, 2400);
-}
+/* ---------- 9. Event listeners ---------- */
+els.signInBtn.addEventListener('click', () => {
+  if (auth) signInWithPopup(auth, new GoogleAuthProvider()).catch(err => {
+    console.error(err); showToast('Sign-in failed. Try again.', 'error');
+  });
+});
+els.signOutBtn.addEventListener('click', () => {
+  if (auth) signOut(auth).catch(err => showToast('Sign-out failed.', 'error'));
+});
+els.promptSignInBtn.addEventListener('click', () => {
+  if (auth) signInWithPopup(auth, new GoogleAuthProvider()).catch(err => {
+    console.error(err); showToast('Sign-in failed. Try again.', 'error');
+  });
+});
 
-// ---------- Event listeners ----------
-document.getElementById('openShareBtn').addEventListener('click', openShare);
-document.getElementById('cancelShareBtn').addEventListener('click', closeShare);
 document.getElementById('closeShareBtn').addEventListener('click', closeShare);
+document.getElementById('cancelShareBtn').addEventListener('click', closeShare);
 document.getElementById('closeWatchBtn').addEventListener('click', closeWatch);
 document.getElementById('cancelDeleteBtn').addEventListener('click', closeDelete);
 document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
   if (pendingDeleteId) { const id = pendingDeleteId; closeDelete(); deleteMovie(id); }
 });
-document.getElementById('emptyShareBtn').addEventListener('click', openShare);
-document.querySelector('.share-link')?.addEventListener('click', (e) => { e.preventDefault(); openShare(); });
+els.emptyShareBtn.addEventListener('click', () => openShare());
 
 els.shareModal.addEventListener('click', e => { if (e.target === els.shareModal) closeShare(); });
 els.watchModal.addEventListener('click', e => { if (e.target === els.watchModal) closeWatch(); });
@@ -1071,6 +1267,7 @@ document.addEventListener('keydown', e => {
 
 document.getElementById('shareForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!isAdmin()) { showToast('Only admins can share links.', 'error'); return; }
   const title = document.getElementById('mTitle').value.trim();
   const url = normalizeUrl(document.getElementById('mUrl').value);
   const genre = document.getElementById('mGenre').value;
@@ -1081,13 +1278,9 @@ document.getElementById('shareForm').addEventListener('submit', async (e) => {
   const btn = e.target.querySelector('button[type="submit"]');
   const old = btn.textContent;
   btn.disabled = true; btn.textContent = editMode ? 'Updating…' : 'Publishing…';
-  if (editMode) {
-    updateMovie(editingId, { title, url, genre, year, poster: isValidHttpUrl(poster) ? poster : '', description: desc });
-    editMode = false;
-    editingId = null;
-  } else {
-    addMovie({ title, url, genre, year, poster: isValidHttpUrl(poster) ? poster : '', description: desc });
-  }
+  const payload = { title, url, genre, year, poster: isValidHttpUrl(poster) ? poster : '', description: desc };
+  if (editMode) { await updateMovie(editingId, payload); editMode = false; editingId = null; }
+  else { await addMovie(payload); }
   btn.disabled = false; btn.textContent = old;
   closeShare();
 });
@@ -1104,7 +1297,8 @@ document.getElementById('clearSearchBtn').addEventListener('click', () => {
   render();
 });
 
-load();
+/* ---------- 10. Boot ---------- */
+initFirebase();
 </script>
 </body>
 </html>
